@@ -1,12 +1,9 @@
 
 fastapi
 uvicorn[standard]
-sqlalchemy
-psycopg[binary]
 pydantic
-pydantic-settings
 python-dotenv
-PyJWT
-pwdlib[argon2]
-alembic
+httpx
+mcp>=1.30.0
+google-genai
 
