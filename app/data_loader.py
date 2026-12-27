@@ -1,20 +1,15 @@
-
 import json
 from pathlib import Path
 
-# Find the main project directory
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-# Locate the official dataset
 DATASET_DIR = PROJECT_ROOT / "dataset"
 
 
 def load_json(filename):
-    """Read a JSON file and return its contents."""
-
     file_path = DATASET_DIR / filename
 
-    if not file_path.exists():
+    if not file_path.is_file():
         raise FileNotFoundError(
             f"Dataset file not found: {file_path}"
         )
