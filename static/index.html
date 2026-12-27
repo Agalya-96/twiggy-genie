@@ -1,0 +1,1245 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie | AI Food Concierge</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+:root {
+    --cream: #fffaf0;
+    --pink: #fbe9e9;
+    --gold: #f7ad00;
+    --gold-dark: #e89b00;
+    --text: #28221e;
+    --muted: #89817a;
+    --white: #ffffff;
+    --shadow: 0 12px 40px rgba(102, 77, 44, 0.09);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+
+    background:
+        radial-gradient(ellipse at 5% 10%, #f9e4e6 0%, transparent 40%),
+        radial-gradient(ellipse at 95% 15%, #f9e8df 0%, transparent 35%),
+        radial-gradient(ellipse at 50% 100%, #fff0bd 0%, transparent 50%),
+        var(--cream);
+}
+
+/* HEADER */
+
+header {
+    height: 75px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,.6);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -1px;
+}
+
+.logo-icon {
+    width: 42px;
+    height: 42px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    box-shadow: 0 5px 15px #f7ad0040;
+}
+
+.logo span {
+    color: var(--gold-dark);
+}
+
+.header-right {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* CENTERED MAIN LAYOUT */
+
+.wrap {
+    width: 100%;
+    max-width: 1100px;
+    margin: 45px auto;
+    padding: 0 25px;
+}
+
+.main-grid {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
+
+.card {
+    background: rgba(255,255,255,.78);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 25px;
+    box-shadow: var(--shadow);
+    padding: 28px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* WELCOME */
+
+.welcome {
+    width: 100%;
+    max-width: 760px;
+    min-height: auto;
+    margin: 0 auto;
+    padding: 40px 55px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.eyebrow {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: #b18a50;
+    font-weight: 700;
+}
+
+.welcome h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    line-height: 1.25;
+    font-weight: 500;
+    margin: 17px 0;
+}
+
+.welcome h1 span {
+    color: var(--gold-dark);
+}
+
+.welcome-description {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+    max-width: 340px;
+}
+
+/* AI CIRCLE */
+
+.ai-circle {
+    width: 165px;
+    height: 165px;
+    margin: 22px 0;
+    border: 3px solid #eeb13c;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    background: radial-gradient(circle, #fff7df, #fff0cf);
+    box-shadow: 0 0 0 12px #f9e9c340,
+                0 0 40px #efb74720;
+}
+
+.ai-circle::after {
+    content: "✦";
+    position: absolute;
+    right: 25px;
+    top: 20px;
+    font-size: 27px;
+    color: var(--gold);
+}
+
+.wave {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 65px;
+}
+
+.wave span {
+    width: 4px;
+    border-radius: 5px;
+    background: #e9a332;
+    animation: wave 1s ease-in-out infinite alternate;
+}
+
+.wave span:nth-child(1),
+.wave span:nth-child(9) { height: 15px; }
+
+.wave span:nth-child(2),
+.wave span:nth-child(8) { height: 28px; }
+
+.wave span:nth-child(3),
+.wave span:nth-child(7) { height: 42px; }
+
+.wave span:nth-child(4),
+.wave span:nth-child(6) { height: 54px; }
+
+.wave span:nth-child(5) { height: 65px; }
+
+.wave span:nth-child(2) { animation-delay: .2s; }
+.wave span:nth-child(3) { animation-delay: .4s; }
+.wave span:nth-child(4) { animation-delay: .6s; }
+
+@keyframes wave {
+    to { transform: scaleY(.45); }
+}
+
+.ai-caption {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+}
+
+/* PROFILE */
+
+.profile-card {
+    width: 100%;
+    max-width: 580px;
+    margin: 28px auto 0;
+    text-align: left;
+    background: rgba(255,255,255,.75);
+    border-radius: 18px;
+    padding: 22px;
+}
+
+.profile-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 21px;
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+label {
+    font-size: 12px;
+    color: #766d65;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #eee6dd;
+    background: #fff;
+    border-radius: 11px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: .2s;
+}
+
+input:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px #f7ad0020;
+}
+
+.primary-btn {
+    border: none;
+    background: var(--gold);
+    color: #fff;
+    padding: 13px 22px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.primary-btn:hover {
+    background: var(--gold-dark);
+    transform: translateY(-1px);
+}
+
+.primary-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.start-btn {
+    width: 100%;
+    margin-top: 19px;
+}
+
+/* CHAT */
+
+.chat-card {
+    width: 100%;
+    max-width: 850px;
+    min-height: 680px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.chat-header {
+    padding: 22px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f2eee8;
+}
+
+.chat-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bot-avatar {
+    width: 42px;
+    height: 42px;
+    background: #fff1d0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+}
+
+.chat-heading h3 {
+    font-family: 'Playfair Display', serif;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.status {
+    font-size: 11px;
+    color: #50a36b;
+    margin-top: 4px;
+}
+
+.status::before {
+    content: "●";
+    margin-right: 5px;
+}
+
+/* MESSAGES */
+
+#messages {
+    flex: 1;
+    min-height: 400px;
+    max-height: 470px;
+    overflow-y: auto;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scroll-behavior: smooth;
+}
+
+.message-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+}
+
+.message-row.user-row {
+    justify-content: flex-end;
+}
+
+.mini-avatar {
+    width: 29px;
+    height: 29px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #fff0d7;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+}
+
+.msg {
+    max-width: 82%;
+    padding: 13px 16px;
+    border-radius: 17px;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bot {
+    background: #f5f3ef;
+    border-bottom-left-radius: 4px;
+}
+
+.user {
+    background: var(--gold);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.message-time {
+    font-size: 10px;
+    color: #aaa;
+    margin-top: 5px;
+}
+
+.user-row .message-time {
+    text-align: right;
+}
+
+/* QUICK SUGGESTIONS */
+
+.suggestions {
+    padding: 0 25px 17px;
+}
+
+.suggestions-title {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.suggestion-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.suggestion {
+    border: 1px solid #f0e8dd;
+    border-radius: 30px;
+    padding: 9px 14px;
+    background: #fff;
+    color: #62574c;
+    font-size: 11px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.suggestion:hover {
+    background: #fff4d9;
+    border-color: var(--gold);
+}
+
+/* INPUT */
+
+.chat-input-area {
+    padding: 17px 22px 20px;
+    background: rgba(255,255,255,.75);
+    border-top: 1px solid #f1ede7;
+}
+
+.input-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f5f5f6;
+    padding: 8px 10px;
+    border: 1px solid #efedef;
+    border-radius: 16px;
+}
+
+.input-box input {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 10px;
+    font-size: 13px;
+    flex: 1;
+}
+
+.send-btn {
+    width: 43px;
+    height: 43px;
+    border: none;
+    border-radius: 50%;
+    background: var(--gold);
+    color: white;
+    font-size: 19px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.send-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.input-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 3px 0;
+    font-size: 10px;
+    color: #aaa;
+}
+
+/* CONFIRM ORDER */
+
+.confirm-area {
+    padding: 0 22px 18px;
+}
+
+#confirmBtn {
+    background: #2e9561;
+    width: 100%;
+}
+
+/* TOOLS */
+
+.tools-card {
+    width: 100%;
+    max-width: 850px;
+    margin: 20px auto;
+}
+
+.tools-card summary {
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#tools {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 2;
+    padding-left: 20px;
+}
+
+/* TYPING */
+
+.typing {
+    display: flex;
+    gap: 5px;
+    padding: 8px 4px;
+}
+
+.typing span {
+    height: 6px;
+    width: 6px;
+    background: #d6a33e;
+    border-radius: 50%;
+    animation: typing .7s infinite alternate;
+}
+
+.typing span:nth-child(2) { animation-delay: .2s; }
+.typing span:nth-child(3) { animation-delay: .4s; }
+
+@keyframes typing {
+    to {
+        opacity: .3;
+        transform: translateY(-4px);
+    }
+}
+
+/* DESKTOP */
+
+@media(min-width: 1200px) {
+    .wrap {
+        margin-top: 55px;
+    }
+
+    .welcome {
+        padding-top: 45px;
+        padding-bottom: 45px;
+    }
+}
+
+/* TABLET */
+
+@media(max-width: 768px) {
+    header {
+        padding: 0 20px;
+    }
+
+    .wrap {
+        margin: 25px auto;
+        padding: 0 15px;
+    }
+
+    .welcome {
+        padding: 35px 22px;
+    }
+
+    .welcome h1 {
+        font-size: 34px;
+    }
+
+    .chat-card {
+        min-height: 620px;
+    }
+}
+
+/* MOBILE */
+
+@media(max-width: 480px) {
+    header {
+        height: 65px;
+        padding: 0 14px;
+    }
+
+    .logo {
+        font-size: 19px;
+    }
+
+    .logo-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .header-right {
+        font-size: 10px;
+    }
+
+    .wrap {
+        margin: 15px auto;
+        padding: 0 10px;
+    }
+
+    .welcome {
+        padding: 28px 15px;
+    }
+
+    .welcome h1 {
+        font-size: 29px;
+    }
+
+    .ai-circle {
+        width: 135px;
+        height: 135px;
+    }
+
+    .profile-card {
+        padding: 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .chat-card {
+        min-height: 600px;
+    }
+
+    .chat-header {
+        padding: 17px;
+    }
+
+    #messages {
+        padding: 16px;
+    }
+
+    .msg {
+        max-width: 88%;
+    }
+
+    .suggestions {
+        padding: 0 15px 15px;
+    }
+
+    .chat-input-area {
+        padding: 13px;
+    }
+
+    .input-footer {
+        font-size: 9px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">
+        <div class="logo-icon">🧞</div>
+        Twiggy <span>Genie</span>
+    </div>
+
+    <div class="header-right">
+        ✨ Your Personal Food Concierge
+    </div>
+</header>
+
+<div class="wrap">
+
+<div class="main-grid">
+
+<!-- WELCOME AND PROFILE -->
+
+<section class="card welcome" id="setupCard">
+
+    <div class="eyebrow">Welcome to Twiggy Genie</div>
+
+    <h1>
+        I'm Your Personal<br>
+        <span>Food Concierge.</span>
+    </h1>
+
+    <p class="welcome-description">
+        Tell me what you're craving.
+        I'll find the perfect food,
+        restaurants and deals for you.
+    </p>
+
+    <div class="ai-circle">
+        <div class="wave">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <div class="ai-caption">AI-Powered Food Ordering</div>
+
+    <div class="profile-card">
+
+        <div class="profile-title">
+            ✨ Let's personalize your experience
+        </div>
+
+        <div class="form-grid">
+
+            <label>
+                Food Preference
+                <select id="diet">
+                    <option value="veg">Vegetarian</option>
+                    <option value="jain">Jain</option>
+                    <option value="eggetarian">Eggetarian</option>
+                    <option value="nonveg">Non-Vegetarian</option>
+                </select>
+            </label>
+
+            <label>
+                Your City
+                <input id="city" value="Chennai">
+            </label>
+
+            <label>
+                Allergens
+                <input id="allergens" placeholder="peanut, dairy">
+            </label>
+
+            <label>
+                Budget (₹)
+                <input id="budget" type="number" value="500" min="0">
+            </label>
+
+        </div>
+
+        <button class="primary-btn start-btn" id="startBtn">
+            Start My Food Journey →
+        </button>
+
+    </div>
+
+</section>
+
+
+<!-- CHAT INTERFACE -->
+
+<section class="card chat-card hidden" id="chatCard">
+
+    <div class="chat-header">
+
+        <div class="chat-heading">
+
+            <div class="bot-avatar">🧞</div>
+
+            <div>
+                <h3>Food Chat</h3>
+                <div class="status">Your Genie is ready</div>
+            </div>
+
+        </div>
+
+        <div style="font-size:20px">✨</div>
+
+    </div>
+
+    <div id="messages"></div>
+
+    <!-- QUICK SUGGESTIONS -->
+
+    <div class="suggestions" id="suggestions">
+
+        <div class="suggestions-title">
+            QUICK SUGGESTIONS
+        </div>
+
+        <div class="suggestion-list">
+
+            <button class="suggestion"
+                data-query="Find vegetarian restaurants near me">
+                🥗 Vegetarian Food
+            </button>
+
+            <button class="suggestion"
+                data-query="Suggest food under 20 minutes">
+                ⚡ Under 20 Mins
+            </button>
+
+            <button class="suggestion"
+                data-query="Find food within my budget">
+                💰 Budget Meals
+            </button>
+
+            <button class="suggestion"
+                data-query="Suggest something healthy for dinner">
+                🥑 Healthy Dinner
+            </button>
+
+            <button class="suggestion"
+                data-query="Show me popular dishes in Chennai">
+                🍕 Popular Dishes
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- CONFIRM ORDER -->
+
+    <div class="confirm-area">
+
+        <button class="primary-btn hidden" id="confirmBtn">
+            ✓ Confirm Order
+        </button>
+
+    </div>
+
+    <!-- MESSAGE INPUT -->
+
+    <div class="chat-input-area">
+
+        <div class="input-box">
+
+            <input
+                id="msgInput"
+                placeholder="Ask me anything about food..."
+                autocomplete="off"
+            >
+
+            <button class="send-btn" id="sendBtn" title="Send">
+                ↑
+            </button>
+
+        </div>
+
+        <div class="input-footer">
+            <span>✦ Powered by Gemini AI</span>
+            <span>Twiggy Genie • Food made personal</span>
+        </div>
+
+    </div>
+
+</section>
+
+</div>
+
+
+<!-- TOOL ACTIVITY -->
+
+<details class="card tools-card hidden" id="toolsCard">
+
+    <summary>⚙️ AI Activity & Tool Calls</summary>
+
+    <ul id="tools"></ul>
+
+</details>
+
+</div>
+
+
+<script>
+
+let token = null;
+
+const $ = (id) => document.getElementById(id);
+
+
+// ADD CHAT MESSAGE
+
+function addMessage(text, who) {
+
+    const row = document.createElement("div");
+
+    row.className = "message-row " +
+        (who === "user" ? "user-row" : "bot-row");
+
+    if (who === "bot") {
+
+        const avatar = document.createElement("div");
+
+        avatar.className = "mini-avatar";
+        avatar.textContent = "✦";
+
+        row.appendChild(avatar);
+
+    }
+
+    const content = document.createElement("div");
+
+    const message = document.createElement("div");
+
+    message.className = "msg " + who;
+
+    // Safe text rendering
+    message.textContent = text;
+
+    const time = document.createElement("div");
+
+    time.className = "message-time";
+
+    time.textContent = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+
+    content.appendChild(message);
+    content.appendChild(time);
+
+    row.appendChild(content);
+
+    $("messages").appendChild(row);
+
+    $("messages").scrollTop = $("messages").scrollHeight;
+
+}
+
+
+// TYPING INDICATOR
+
+function showTyping() {
+
+    const row = document.createElement("div");
+
+    row.id = "typingIndicator";
+    row.className = "message-row bot-row";
+
+    const avatar = document.createElement("div");
+
+    avatar.className = "mini-avatar";
+    avatar.textContent = "✦";
+
+    const typing = document.createElement("div");
+
+    typing.className = "msg bot";
+
+    typing.innerHTML = `
+        <div class="typing">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    `;
+
+    row.appendChild(avatar);
+    row.appendChild(typing);
+
+    $("messages").appendChild(row);
+
+    $("messages").scrollTop = $("messages").scrollHeight;
+
+}
+
+function hideTyping() {
+
+    const indicator = $("typingIndicator");
+
+    if (indicator) indicator.remove();
+
+}
+
+
+// BUSY STATE
+
+function setBusy(busy) {
+
+    $("sendBtn").disabled = busy;
+    $("confirmBtn").disabled = busy;
+    $("msgInput").disabled = busy;
+
+    $("sendBtn").textContent = busy ? "..." : "↑";
+
+}
+
+
+// CREATE PROFILE
+
+$("startBtn").onclick = async () => {
+
+    const budget = Number($("budget").value);
+
+    if (!Number.isFinite(budget) || budget < 0) {
+        alert("Please enter a valid budget.");
+        return;
+    }
+
+    const profile = {
+
+        diet: $("diet").value,
+
+        allergens: $("allergens").value
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean),
+
+        city: $("city").value.trim() || "Chennai",
+
+        budget: budget,
+
+        user_lat: 13.0827,
+
+        user_lng: 80.2707
+
+    };
+
+    $("startBtn").disabled = true;
+
+    $("startBtn").textContent = "Creating your profile...";
+
+    try {
+
+        const res = await fetch("/api/eval/token", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(profile)
+
+        });
+
+        if (!res.ok) {
+            throw new Error("Profile creation failed: " + res.status);
+        }
+
+        const data = await res.json();
+
+        if (!data.token) {
+            throw new Error("Authentication token missing.");
+        }
+
+        token = data.token;
+
+        $("setupCard").classList.add("hidden");
+
+        $("chatCard").classList.remove("hidden");
+
+        $("toolsCard").classList.remove("hidden");
+
+        addMessage(
+            "Hello! 👋 I'm Twiggy Genie, your personal food concierge.\n\n" +
+            "I've got your preferences. What are you craving today?",
+            "bot"
+        );
+
+        $("msgInput").focus();
+
+    }
+
+    catch (e) {
+
+        alert(e.message);
+
+        $("startBtn").disabled = false;
+
+        $("startBtn").textContent = "Start My Food Journey →";
+
+    }
+
+};
+
+
+// SEND MESSAGE
+
+async function sendMessage(text) {
+
+    if (!text.trim() || !token) return;
+
+    addMessage(text, "user");
+
+    $("msgInput").value = "";
+
+    $("confirmBtn").classList.add("hidden");
+
+    setBusy(true);
+
+    showTyping();
+
+    try {
+
+        const res = await fetch("/api/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                token: token,
+
+                message: text
+
+            })
+
+        });
+
+        if (!res.ok) {
+
+            let errorMessage = "Chat request failed: " + res.status;
+
+            try {
+
+                const errorData = await res.json();
+
+                errorMessage = errorData.detail || errorMessage;
+
+            } catch {}
+
+            throw new Error(errorMessage);
+
+        }
+
+        const data = await res.json();
+
+        hideTyping();
+
+        addMessage(
+            data.reply || "I couldn't generate a response. Please try again.",
+            "bot"
+        );
+
+
+        // TOOL CALLS
+
+        $("tools").replaceChildren();
+
+        (data.tool_calls || []).forEach(t => {
+
+            const li = document.createElement("li");
+
+            li.textContent =
+                `${t.tool} • ${t.duration_seconds}s`;
+
+            $("tools").appendChild(li);
+
+        });
+
+
+        // ORDER CONFIRMATION
+
+        $("confirmBtn").classList.toggle(
+            "hidden",
+            !data.awaiting_confirmation
+        );
+
+        $("suggestions").classList.add("hidden");
+
+    }
+
+    catch (e) {
+
+        hideTyping();
+
+        addMessage(
+            "⚠️ Something went wrong: " + e.message,
+            "bot"
+        );
+
+    }
+
+    finally {
+
+        setBusy(false);
+
+        $("msgInput").focus();
+
+    }
+
+}
+
+
+// SEND BUTTON
+
+$("sendBtn").onclick = () => {
+
+    sendMessage($("msgInput").value);
+
+};
+
+
+// ENTER KEY
+
+$("msgInput").addEventListener("keydown", (e) => {
+
+    if (e.key === "Enter" && !e.isComposing) {
+
+        e.preventDefault();
+
+        sendMessage($("msgInput").value);
+
+    }
+
+});
+
+
+// QUICK SUGGESTIONS
+
+document.querySelectorAll(".suggestion").forEach(button => {
+
+    button.onclick = () => {
+
+        sendMessage(button.dataset.query);
+
+    };
+
+});
+
+
+// CONFIRM ORDER
+
+$("confirmBtn").onclick = () => {
+
+    sendMessage("yes");
+
+};
+
+</script>
+
+</body>
+</html>
