@@ -37,6 +37,9 @@ app = FastAPI(
 )
 
 app.mount("/mcp", mcp_app)
+mcp.settings.streamable_http_path = "/"
+mcp_app = mcp.streamable_http_app()
+app.mount("/mcp", mcp_app)
 
 @app.get("/", include_in_schema=False)
 async def home():
