@@ -629,3 +629,235 @@ async def process_agent_message(
                 f"**Restaurant:** {order_result.get('restaurant_name')}\n"
                 f"**Total:** ₹{order_result.get('total')}\n"
                 f"**Status:** {order_result.get('status')}\n\n"
+                "You can track your order using the Order ID."
+            )
+        else:
+            result_text = (
+                "I couldn't confirm that your order was placed successfully. "
+                f"Backend response: {json.dumps(order_result, ensure_ascii=False)}"
+            )
+
+        contents.append(
+            types.Content(
+                role="model",
+                parts=[
+                    types.Part.from_text(
+                        text=(
+                            "The user explicitly confirmed the pending "
+                            "order. Actual backend result: " + result_text
+                        )
+                    )
+                ],
+            )
+        )
+
+        return result_text
+
+    # Allow up to five Gemini tool-call rounds.
+    for _ in range(5):
+        response = await generate_with_retry(
+            gemini,
+            model=MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+                tools=[gemini_tools],
+                temperature=0.2,
+            ),
+        )
+
+        function_calls = response.function_calls
+
+        if not function_calls:
+            answer = response.text or ""
+
+            if response.candidates:
+                contents.append(response.candidates[0].content)
+
+            return answer
+
+        contents.append(response.candidates[0].content)
+
+        tool_responses = []
+
+        for function_call in function_calls:
+            start_time = time.perf_counter()
+
+            tool_output = await execute_mcp_tool(
+                session=session,
+                tool_name=function_call.name,
+                raw_args=function_call.args,
+                user_token=user_token,
+                user_message=user_message,
+                state=order_state,
+            )
+
+            tool_call_log.append({
+                "tool": function_call.name,
+                "duration_seconds": round(
+                    time.perf_counter() - start_time, 3
+                ),
+            })
+
+            tool_responses.append(
+                types.Part.from_function_response(
+                    name=function_call.name,
+                    response=tool_output,
+                )
+            )
+
+        contents.append(
+            types.Content(
+                role="user",
+                parts=tool_responses,
+            )
+        )
+
+    return "I couldn't complete the request within the allowed tool-call rounds."
+
+
+async def run_evaluation_case(case: dict) -> dict:
+    """Execute one evaluation case using the real Gemini and MCP agent."""
+
+    # Isolated vegetarian test profile.
+    test_profile = {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai",
+        "budget": 500,
+        "user_lat": 13.0827,
+        
+        "user_lng": 80.2707,
+    }
+
+    user_token = await create_user_session(test_profile)
+
+    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+
+    contents = []
+
+    order_state = {
+        "pending_confirmation_id": None,
+        "awaiting_confirmation": False,
+    }
+
+    tool_call_log = []
+
+    start_time = time.perf_counter()
+
+    async with gemini_client.aio as gemini:
+        async with streamable_http_client(MCP_SERVER_URL) as (
+            read_stream,
+            write_stream,
+            _,
+        ):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+
+                result = await session.list_tools()
+                gemini_tools = convert_mcp_tools_to_gemini(
+                    result.tools
+                )
+
+                response = await process_agent_message(
+                    user_message=case["prompt"],
+                    session=session,
+                    gemini=gemini,
+                    gemini_tools=gemini_tools,
+                    user_token=user_token,
+                    contents=contents,
+                    order_state=order_state,
+                    tool_call_log=tool_call_log,
+                )
+
+    latency = round(time.perf_counter() - start_time, 3)
+
+    return {
+        "id": case["id"],
+        "category": case["category"],
+        "prompt": case["prompt"],
+        "expected": case["expected"],
+        "status": "EXECUTED",
+        "actual_response": response,
+        "tool_calls": tool_call_log,
+        "tool_call_count": len(tool_call_log),
+        "latency_seconds": latency,
+    }
+
+
+async def run_agent() -> None:
+    """Run the interactive Twiggy Genie CLI session."""
+
+    user_token = await create_user_session()
+    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+
+    async with gemini_client.aio as gemini:
+        async with streamable_http_client(MCP_SERVER_URL) as (
+            read_stream,
+            write_stream,
+            _,
+        ):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+
+                print("\nTwiggy Genie is ready!")
+
+                result = await session.list_tools()
+                gemini_tools = convert_mcp_tools_to_gemini(result.tools)
+
+                print("\nAvailable tools connected to Gemini:")
+
+                for declaration in gemini_tools.function_declarations:
+                    print("-", declaration.name)
+
+                contents = []
+
+                order_state = {
+                    "pending_confirmation_id": None,
+                    "awaiting_confirmation": False,
+                }
+
+                while True:
+                    user_message = input("\nYou: ").strip()
+
+                    if user_message.lower() in {"exit", "quit", "bye"}:
+                        print("\nTwiggy Genie: Goodbye!")
+                        break
+
+                    response = await process_agent_message(
+                        user_message=user_message,
+                        session=session,
+                        gemini=gemini,
+                        gemini_tools=gemini_tools,
+                        user_token=user_token,
+                        contents=contents,
+                        order_state=order_state,
+                    )
+
+                    print("\nTwiggy Genie:", response)
+
+
+def is_explicit_cancel_request(message: str) -> bool:
+    """Return True only when the user clearly requests order cancellation."""
+
+    message = normalize_confirmation(message)
+
+    cancel_phrases = {
+        "cancel",
+        "cancel order",
+        "cancel my order",
+        "cancel the order",
+        "please cancel",
+        "please cancel my order",
+        "i want to cancel",
+        "i want to cancel my order",
+        "cancel it",
+        "cancel this order",
+    }
+
+    return message in cancel_phrases
+
+
+if __name__ == "__main__":
+    print("Starting Twiggy Genie...")
+    asyncio.run(run_agent())
