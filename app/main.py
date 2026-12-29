@@ -22,12 +22,18 @@ security = HTTPBearer()
 RESTAURANTS = load_restaurants()
 DISHES = load_dishes()
 
+
+# Configure MCP before creating its ASGI application
+mcp.settings.streamable_http_path = "/"
+
 mcp_app = mcp.streamable_http_app()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with mcp.session_manager.run():
         yield
+
 
 app = FastAPI(
     title="Twiggy Genie",
@@ -36,10 +42,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Mount MCP only once
 app.mount("/mcp", mcp_app)
-mcp.settings.streamable_http_path = "/"
-mcp_app = mcp.streamable_http_app()
-app.mount("/mcp", mcp_app)
+
+
+app = FastAPI(
+    title="Twiggy Genie",
+    description="AI-powered food ordering platform",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
 
 @app.get("/", include_in_schema=False)
 async def home():
