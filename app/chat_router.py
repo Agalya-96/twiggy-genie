@@ -1,4 +1,4 @@
-```python
+
 import asyncio
 
 from fastapi import APIRouter, HTTPException
