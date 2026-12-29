@@ -1,6 +1,6 @@
 
 import asyncio
-
+import traceback
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from google import genai
@@ -99,15 +99,20 @@ async def chat(req: ChatRequest):
                         )
 
             except Exception as exc:
-
-                print(
-                    f"Error connecting to MCP server "
-                    f"({MCP_SERVER_URL}): {exc}"
-                )
-
+                print(f"\n========== MCP CONNECTION ERROR ==========")
+                print(f"MCP URL: {MCP_SERVER_URL}")
+                print(f"Error: {repr(exc)}")
+                # Print the complete traceback.
+                traceback.print_exc()
+                # Print nested TaskGroup exceptions.
+                if hasattr(exc, "exceptions"):
+                    for index, sub_error in enumerate(exc.exceptions, 1):
+                        print(f"\n========== SUB-ERROR {index} ==========")
+                        traceback.print_exception(sub_error)
+                print("========== END MCP ERROR ==========\n")
                 raise HTTPException(
                     status_code=502,
-                    detail=f"Could not connect to MCP server: {exc}",
+                    detail="MCP connection failed. Check Render logs."
                 )
 
     return {
