@@ -1,3 +1,4 @@
+```python
 import asyncio
 
 from fastapi import APIRouter, HTTPException
@@ -41,6 +42,7 @@ def get_chat_session(token: str) -> dict:
 async def chat(req: ChatRequest):
     from app.profile_store import USER_PROFILES
 
+    # Validate user authentication.
     if req.token not in USER_PROFILES:
         raise HTTPException(
             status_code=401,
@@ -50,28 +52,41 @@ async def chat(req: ChatRequest):
     session_state = get_chat_session(req.token)
 
     async with session_state["lock"]:
+
         tool_call_log = []
-        gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+
+        gemini_client = genai.Client(
+            api_key=GEMINI_API_KEY
+        )
 
         async with gemini_client.aio as gemini:
+
             try:
-                async with streamable_http_client(MCP_SERVER_URL) as (
+                # MCP client returns two streams.
+                async with streamable_http_client(
+                    MCP_SERVER_URL
+                ) as (
                     read_stream,
                     write_stream,
-                    _,
                 ):
+
                     async with ClientSession(
                         read_stream,
                         write_stream
                     ) as session:
+
+                        # Initialize MCP connection.
                         await session.initialize()
 
+                        # Retrieve available MCP tools.
                         tools = await session.list_tools()
 
+                        # Convert MCP tools into Gemini tools.
                         gemini_tools = convert_mcp_tools_to_gemini(
                             tools.tools
                         )
 
+                        # Process the user's message.
                         reply = await process_agent_message(
                             user_message=req.message,
                             session=session,
@@ -82,8 +97,14 @@ async def chat(req: ChatRequest):
                             order_state=session_state["order_state"],
                             tool_call_log=tool_call_log,
                         )
+
             except Exception as exc:
-                print(f"Error connecting to MCP server ({MCP_SERVER_URL}): {exc}")
+
+                print(
+                    f"Error connecting to MCP server "
+                    f"({MCP_SERVER_URL}): {exc}"
+                )
+
                 raise HTTPException(
                     status_code=502,
                     detail=f"Could not connect to MCP server: {exc}",
@@ -92,7 +113,7 @@ async def chat(req: ChatRequest):
     return {
         "reply": reply,
         "tool_calls": tool_call_log,
-        "awaiting_confirmation": session_state["order_state"][
-            "awaiting_confirmation"
-        ],
+        "awaiting_confirmation": (
+            session_state["order_state"]["awaiting_confirmation"]
+        ),
     }
