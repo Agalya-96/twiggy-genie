@@ -1,4 +1,4 @@
-```python
+
 import time
 import re
 import asyncio
@@ -1066,4 +1066,4 @@ if __name__ == "__main__":
     print("Starting Twiggy Genie...")
 
     asyncio.run(run_agent())
-```
+
