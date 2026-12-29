@@ -68,6 +68,7 @@ async def chat(req: ChatRequest):
                 ) as (
                     read_stream,
                     write_stream,
+                    get_session_id,
                 ):
 
                     async with ClientSession(
