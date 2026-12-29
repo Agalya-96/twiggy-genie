@@ -442,8 +442,4 @@ async def cancel_order(
     )
 
 
-# --------------------------------------------------
-# 12. Streamable HTTP Application
-# --------------------------------------------------
 
-app = mcp.streamable_http_app()
