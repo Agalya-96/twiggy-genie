@@ -2,7 +2,7 @@ from mcp.server.fastmcp import FastMCP, Context
 from mcp.server.transport_security import TransportSecuritySettings
 from app.data_loader import load_restaurants, load_dishes
 import httpx
-
+import os
 # --------------------------------------------------
 # 1. MCP Server Configuration
 # --------------------------------------------------
@@ -21,19 +21,28 @@ mcp = FastMCP(
     ),
 )
 
-BACKEND_URL = "http://127.0.0.1:8000"
+PORT = os.getenv("PORT", "8000")
+
+BACKEND_URL = os.getenv(
+    "BACKEND_URL",
+    f"http://127.0.0.1:{PORT}"
+)
+
+print(f"MCP Backend URL: {BACKEND_URL}")
 
 
 # --------------------------------------------------
 # 2. Authentication and Backend Communication
 # --------------------------------------------------
 
+
 def resolve_token(ctx: Context | None, user_token: str = "") -> str:
     """Prefer Authorization: Bearer header; fall back to argument."""
     try:
-        auth = ctx.request_context.request.headers.get("authorization", "")
-        if auth.lower().startswith("bearer "):
-            return auth[7:].strip()
+        if ctx is not None:
+            auth = ctx.request_context.request.headers.get("authorization", "")
+            if auth.lower().startswith("bearer "):
+                return auth[7:].strip()
     except Exception:
         pass
 
@@ -53,13 +62,34 @@ async def call_backend(
             "result": {"detail": "Missing bearer token"}
         }
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        response = await client.request(
-            method,
-            f"{BACKEND_URL}{path}",
-            headers={"Authorization": f"Bearer {token}"},
-            json=payload
-        )
+    url = f"{BACKEND_URL}{path}"
+
+    print("\n========== BACKEND REQUEST ==========")
+    print(f"Method: {method}")
+    print(f"URL: {url}")
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.request(
+                method,
+                url,
+                headers={"Authorization": f"Bearer {token}"},
+                json=payload
+            )
+
+        print(f"Status: {response.status_code}")
+        print(f"Response: {response.text}")
+        print("========== END BACKEND REQUEST ==========\n")
+
+    except httpx.RequestError as exc:
+        print(f"BACKEND CONNECTION ERROR: {repr(exc)}")
+
+        return {
+            "status_code": 503,
+            "result": {
+                "detail": f"Backend connection failed: {str(exc)}"
+            }
+        }
 
     try:
         body = response.json()
@@ -70,7 +100,6 @@ async def call_backend(
         "status_code": response.status_code,
         "result": body
     }
-
 
 # --------------------------------------------------
 # 3. Load Dataset
