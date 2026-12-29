@@ -1,4 +1,4 @@
-
+from fastapi.responses import FileResponse
 from app.services.eta_service import calculate_eta
 from app.auth import security, get_current_token
 from app.profile_store import USER_PROFILES
@@ -13,7 +13,7 @@ from typing import List, Literal, Optional
 import secrets
 from app.chat_router import router as chat_router
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+
 
 security = HTTPBearer()
 
