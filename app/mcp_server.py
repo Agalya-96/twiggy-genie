@@ -1,5 +1,5 @@
-
 from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.transport_security import TransportSecuritySettings
 from app.data_loader import load_restaurants, load_dishes
 import httpx
 
@@ -7,7 +7,19 @@ import httpx
 # 1. MCP Server Configuration
 # --------------------------------------------------
 
-mcp = FastMCP("Twiggy Genie")
+mcp = FastMCP(
+    "Twiggy Genie",
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=[
+            "twiggy-genie-a493.onrender.com",
+            "twiggy-genie-a493.onrender.com:*",
+        ],
+        allowed_origins=[
+            "https://twiggy-genie-a493.onrender.com",
+        ],
+    ),
+)
 
 BACKEND_URL = "http://127.0.0.1:8000"
 
