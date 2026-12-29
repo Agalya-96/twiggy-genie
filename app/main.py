@@ -61,18 +61,10 @@ ORDER_TIME_THRESHOLDS = [
 
 # Configure MCP before creating its ASGI application.
 
-
-
 mcp.settings.streamable_http_path = "/"
 
-mcp_app = mcp.streamable_http_app(
-    transport_security=TransportSecuritySettings(
-        allowed_hosts=[
-            "twiggy-genie-a493.onrender.com",
-            "twiggy-genie-a493.onrender.com:*",
-        ]
-    )
-)
+# Create MCP ASGI application
+mcp_app = mcp.streamable_http_app()
 
 
 # --------------------------------------------------
