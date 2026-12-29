@@ -1,4 +1,5 @@
 
+from mcp.server.transport_security import TransportSecuritySettings
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import List, Literal, Optional
@@ -59,9 +60,19 @@ ORDER_TIME_THRESHOLDS = [
 # --------------------------------------------------
 
 # Configure MCP before creating its ASGI application.
+
+
+
 mcp.settings.streamable_http_path = "/"
 
-mcp_app = mcp.streamable_http_app()
+mcp_app = mcp.streamable_http_app(
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=[
+            "twiggy-genie-a493.onrender.com",
+            "twiggy-genie-a493.onrender.com:*",
+        ]
+    )
+)
 
 
 # --------------------------------------------------
