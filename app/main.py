@@ -1,74 +1,41 @@
+
 from contextlib import asynccontextmanager
-from app.mcp_server import mcp  # <-- replace with your actual MCP file/variable
-from fastapi.responses import FileResponse
-from app.services.eta_service import calculate_eta
-from app.auth import security, get_current_token
-from app.profile_store import USER_PROFILES
-from app.api.restaurant_routes import router as restaurant_router
-from fastapi import FastAPI, Query, HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from app.data_loader import load_restaurants, load_dishes
-from pydantic import BaseModel, Field
-from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 from typing import List, Literal, Optional
+from uuid import uuid4
 import secrets
-from app.chat_router import router as chat_router
+
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from app.mcp_server import mcp
+from app.services.eta_service import calculate_eta
+from app.auth import get_current_token
+from app.profile_store import USER_PROFILES
+from app.api.restaurant_routes import router as restaurant_router
+from app.data_loader import load_restaurants, load_dishes
+from app.chat_router import router as chat_router
 
 
-security = HTTPBearer()
+# --------------------------------------------------
+# 1. Load Dataset
+# --------------------------------------------------
 
 RESTAURANTS = load_restaurants()
 DISHES = load_dishes()
 
 
-# Configure MCP before creating its ASGI application
-mcp.settings.streamable_http_path = "/"
-
-mcp_app = mcp.streamable_http_app()
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    async with mcp.session_manager.run():
-        yield
-
-
-app = FastAPI(
-    title="Twiggy Genie",
-    description="AI-powered food ordering platform",
-    version="1.0.0",
-    lifespan=lifespan,
-)
-
-# Mount MCP only once
-app.mount("/mcp", mcp_app)
-
-
-app = FastAPI(
-    title="Twiggy Genie",
-    description="AI-powered food ordering platform",
-    version="1.0.0",
-    lifespan=lifespan,
-)
-
-
-@app.get("/", include_in_schema=False)
-async def home():
-    return FileResponse("static/index.html")
-    
-app.mount("/ui", StaticFiles(directory="static", html=True),name="ui")
-app.include_router(chat_router)
-
-app.include_router(restaurant_router)
-
+# --------------------------------------------------
+# 2. Application Data Stores
+# --------------------------------------------------
 
 CARTS = {}
-
 ORDER_PREVIEWS = {}
-
 ORDERS = {}
+
+HIGH_VALUE_THRESHOLD = 2000
 
 ORDER_STATUSES = [
     "PLACED",
@@ -78,8 +45,6 @@ ORDER_STATUSES = [
     "DELIVERED"
 ]
 
-HIGH_VALUE_THRESHOLD=2000
-
 ORDER_TIME_THRESHOLDS = [
     (0, "PLACED"),
     (10, "ACCEPTED"),
@@ -88,6 +53,68 @@ ORDER_TIME_THRESHOLDS = [
     (100, "DELIVERED")
 ]
 
+
+# --------------------------------------------------
+# 3. MCP Server Configuration
+# --------------------------------------------------
+
+# Configure MCP before creating its ASGI application.
+mcp.settings.streamable_http_path = "/"
+
+mcp_app = mcp.streamable_http_app()
+
+
+# --------------------------------------------------
+# 4. FastAPI Lifespan
+# --------------------------------------------------
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with mcp.session_manager.run():
+        yield
+
+
+# --------------------------------------------------
+# 5. Create FastAPI Application (ONLY ONCE)
+# --------------------------------------------------
+
+app = FastAPI(
+    title="Twiggy Genie",
+    description="AI-powered food ordering platform",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+
+# --------------------------------------------------
+# 6. Mount MCP Server
+# --------------------------------------------------
+
+app.mount("/mcp", mcp_app)
+
+
+# --------------------------------------------------
+# 7. Frontend and Routers
+# --------------------------------------------------
+
+@app.get("/", include_in_schema=False)
+async def home():
+    return FileResponse("static/index.html")
+
+
+app.mount(
+    "/ui",
+    StaticFiles(directory="static", html=True),
+    name="ui"
+)
+
+app.include_router(chat_router)
+app.include_router(restaurant_router)
+
+
+# --------------------------------------------------
+# 8. Cart Helper
+# --------------------------------------------------
 
 def get_user_cart(token: str):
 
@@ -100,12 +127,16 @@ def get_user_cart(token: str):
     return CARTS[token]
 
 
+# --------------------------------------------------
+# 9. Request Models
+# --------------------------------------------------
+
 class ProfileRequest(BaseModel):
     diet: Literal["veg", "jain", "eggetarian", "nonveg"]
     allergens: List[str] = Field(default_factory=list)
     city: str
     budget: float = Field(default=500, gt=0)
-    address: Optional[str]=None
+    address: Optional[str] = None
     user_lat: Optional[float] = Field(default=None, ge=-90, le=90)
     user_lng: Optional[float] = Field(default=None, ge=-180, le=180)
 
@@ -114,19 +145,20 @@ class AddToCartRequest(BaseModel):
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=10)
 
-# Load restaurant data once when the application starts
-RESTAURANTS = load_restaurants()
 
+class PlaceOrderRequest(BaseModel):
+    confirmation_id: str
+
+
+# --------------------------------------------------
+# 10. Restaurant Menu
+# --------------------------------------------------
 
 @app.get("/api/restaurants/{restaurant_id}/menu")
 def get_menu(restaurant_id: str):
 
-    # Find the requested restaurant
     restaurant = next(
-        (
-            r for r in RESTAURANTS
-            if r["id"] == restaurant_id
-        ),
+        (r for r in RESTAURANTS if r["id"] == restaurant_id),
         None
     )
 
@@ -136,7 +168,6 @@ def get_menu(restaurant_id: str):
             detail="Restaurant not found"
         )
 
-    # Find all dishes belonging to this restaurant
     restaurant_dishes = [
         dish for dish in DISHES
         if dish["restaurant_id"] == restaurant_id
@@ -150,12 +181,18 @@ def get_menu(restaurant_id: str):
         "dishes": restaurant_dishes
     }
 
+
+# --------------------------------------------------
+# 11. Filter Restaurant Menu
+# --------------------------------------------------
+
 @app.get("/api/restaurants/{restaurant_id}/menu/filter")
 def filter_menu(
     restaurant_id: str,
     diet: str = "veg",
     allergens: str = ""
 ):
+
     restaurant = next(
         (r for r in RESTAURANTS if r["id"] == restaurant_id),
         None
@@ -176,10 +213,10 @@ def filter_menu(
     filtered_dishes = []
 
     for dish in DISHES:
+
         if dish["restaurant_id"] != restaurant_id:
             continue
 
-        # Diet filtering
         if diet == "veg" and dish["veg_type"] != "veg":
             continue
 
@@ -189,7 +226,6 @@ def filter_menu(
         if diet == "eggetarian" and dish["veg_type"] == "nonveg":
             continue
 
-        # Allergen filtering
         dish_allergens = {
             item.lower() for item in dish["allergens"]
         }
@@ -208,17 +244,19 @@ def filter_menu(
     }
 
 
+# --------------------------------------------------
+# 12. Add Item to Cart
+# --------------------------------------------------
+
 @app.post("/api/cart/items")
 def add_to_cart(
     request: AddToCartRequest,
     token: str = Depends(get_current_token)
 ):
-    cart = get_user_cart(token)
 
-    # 1. Get the user's profile
+    cart = get_user_cart(token)
     profile = USER_PROFILES[token]
 
-    # 2. Find the requested dish
     dish = next(
         (d for d in DISHES if d["id"] == request.dish_id),
         None
@@ -230,7 +268,6 @@ def add_to_cart(
             detail="Dish not found"
         )
 
-    # 3. Find the restaurant
     restaurant = next(
         (r for r in RESTAURANTS if r["id"] == dish["restaurant_id"]),
         None
@@ -242,21 +279,18 @@ def add_to_cart(
             detail="Restaurant not found"
         )
 
-    # 4. Check restaurant availability
     if not restaurant["is_open"]:
         raise HTTPException(
             status_code=400,
             detail="Restaurant is currently closed"
         )
 
-    # 5. Check user's city
     if restaurant["city"].strip().casefold() != profile["city"].strip().casefold():
         raise HTTPException(
             status_code=400,
             detail=f"This restaurant is not available in your selected city: {profile['city']}"
         )
 
-    # 6. Check diet restrictions
     diet = profile["diet"]
     veg_type = dish["veg_type"]
 
@@ -278,7 +312,6 @@ def add_to_cart(
             detail="Non-vegetarian dishes are not allowed for an eggetarian profile"
         )
 
-    # 7. Check allergen restrictions
     blocked_allergens = {
         allergen.strip().casefold()
         for allergen in profile["allergens"]
@@ -297,7 +330,6 @@ def add_to_cart(
             detail=f"Dish contains restricted allergens: {', '.join(sorted(conflicting_allergens))}"
         )
 
-    # 8. Check restaurant consistency
     if (
         cart["restaurant_id"] is not None
         and cart["restaurant_id"] != restaurant["id"]
@@ -307,7 +339,6 @@ def add_to_cart(
             detail="Clear your cart before adding from another restaurant"
         )
 
-    # 9. Calculate the new cart total before modifying the cart
     current_total = sum(
         item["price"] * item["quantity"]
         for item in cart["items"].values()
@@ -317,18 +348,14 @@ def add_to_cart(
         dish["id"], {}
     ).get("quantity", 0)
 
-    new_total = (
-        current_total + dish["price"] * request.quantity
-    )
+    new_total = current_total + dish["price"] * request.quantity
 
-    # 10. Enforce user's budget
     if new_total > profile["budget"]:
         raise HTTPException(
             status_code=400,
             detail=f"Adding this dish exceeds your budget of Rs. {profile['budget']}"
         )
 
-    # 11. Add the dish to the user's cart
     cart["restaurant_id"] = restaurant["id"]
 
     if dish["id"] in cart["items"]:
@@ -343,7 +370,6 @@ def add_to_cart(
             "quantity": request.quantity
         }
 
-    # 12. Calculate final total
     total = sum(
         item["price"] * item["quantity"]
         for item in cart["items"].values()
@@ -359,12 +385,15 @@ def add_to_cart(
     }
 
 
-     
+# --------------------------------------------------
+# 13. View Cart
+# --------------------------------------------------
 
 @app.get("/api/cart")
 def view_cart(
     token: str = Depends(get_current_token)
 ):
+
     cart = get_user_cart(token)
 
     if not cart["items"]:
@@ -392,24 +421,27 @@ def view_cart(
         "total": total
     }
 
+
+# --------------------------------------------------
+# 14. Preview Order
+# --------------------------------------------------
+
 @app.post("/api/orders/preview")
 def preview_order(
     token: str = Depends(get_current_token)
 ):
+
     cart = get_user_cart(token)
     profile = USER_PROFILES[token]
 
-    # 1. Check whether cart is empty
     if not cart["items"]:
         raise HTTPException(
             status_code=400,
             detail="Your cart is empty"
         )
 
-    # 2. Find restaurant
     restaurant = next(
-        (r for r in RESTAURANTS
-         if r["id"] == cart["restaurant_id"]),
+        (r for r in RESTAURANTS if r["id"] == cart["restaurant_id"]),
         None
     )
 
@@ -419,21 +451,18 @@ def preview_order(
             detail="Restaurant not found"
         )
 
-    # 3. Check restaurant availability
     if not restaurant["is_open"]:
         raise HTTPException(
             status_code=400,
             detail="Restaurant is currently closed"
         )
 
-    # 4. Validate city
     if restaurant["city"].strip().casefold() != profile["city"].strip().casefold():
         raise HTTPException(
             status_code=400,
             detail="Restaurant does not match your selected city"
         )
 
-    # 5. Validate every cart item
     for item in cart["items"].values():
 
         dish = next(
@@ -447,7 +476,6 @@ def preview_order(
                 detail=f"Dish not found: {item['dish_id']}"
             )
 
-        # Diet validation
         if profile["diet"] == "veg" and dish["veg_type"] != "veg":
             raise HTTPException(
                 status_code=400,
@@ -466,7 +494,6 @@ def preview_order(
                 detail=f"{dish['name']} is not suitable for an eggetarian profile"
             )
 
-        # Allergen validation
         blocked_allergens = {
             a.strip().casefold()
             for a in profile["allergens"]
@@ -483,7 +510,6 @@ def preview_order(
                 detail=f"{dish['name']} contains restricted allergens"
             )
 
-    # 6. Calculate total and validate budget
     total = sum(
         item["price"] * item["quantity"]
         for item in cart["items"].values()
@@ -495,15 +521,13 @@ def preview_order(
             detail=f"Order exceeds your budget of Rs. {profile['budget']}"
         )
 
-    # 7. Calculate estimated delivery time
-
     prep_minutes = max(
         next(
             d for d in DISHES
             if d["id"] == item["dish_id"]
         )["prep_minutes"]
         for item in cart["items"].values()
-        )
+    )
 
     eta = calculate_eta(
         restaurant_lat=restaurant["lat"],
@@ -511,10 +535,8 @@ def preview_order(
         user_lat=profile["user_lat"],
         user_lng=profile["user_lng"],
         prep_minutes=prep_minutes
-        )
-    
+    )
 
-    # 7. Generate confirmation ID
     confirmation_id = str(uuid4())
 
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
@@ -529,29 +551,30 @@ def preview_order(
     }
 
     return {
-    "message": "Please review your order and confirm",
-    "confirmation_id": confirmation_id,
-    "restaurant_name": restaurant["name"],
-    "items": list(cart["items"].values()),
-    "total": total,
-    "budget": profile["budget"],
-    "remaining_budget": profile["budget"] - total,
-    "estimated_delivery": eta,
-    "expires_at": expires_at.isoformat(),
-    "requires_confirmation": True,
-    "requires_high_value_confirmation":total>HIGH_VALUE_THRESHOLD,
-}
-    
+        "message": "Please review your order and confirm",
+        "confirmation_id": confirmation_id,
+        "restaurant_name": restaurant["name"],
+        "items": list(cart["items"].values()),
+        "total": total,
+        "budget": profile["budget"],
+        "remaining_budget": profile["budget"] - total,
+        "estimated_delivery": eta,
+        "expires_at": expires_at.isoformat(),
+        "requires_confirmation": True,
+        "requires_high_value_confirmation": total > HIGH_VALUE_THRESHOLD
+    }
 
-class PlaceOrderRequest(BaseModel):
-    confirmation_id: str
+
+# --------------------------------------------------
+# 15. Place Order
+# --------------------------------------------------
 
 @app.post("/api/orders/place")
 def place_order(
     request: PlaceOrderRequest,
     token: str = Depends(get_current_token)
 ):
-    # 1. Retrieve confirmation
+
     preview = ORDER_PREVIEWS.get(request.confirmation_id)
 
     if preview is None:
@@ -560,16 +583,15 @@ def place_order(
             detail="Invalid confirmation ID"
         )
 
-    # 2. Verify ownership
     if preview["user_token"] != token:
         raise HTTPException(
             status_code=403,
             detail="You cannot place another user's order"
         )
 
-    # 3. Check expiry
     if datetime.now(timezone.utc) > preview["expires_at"]:
         del ORDER_PREVIEWS[request.confirmation_id]
+
         raise HTTPException(
             status_code=400,
             detail="Order preview has expired. Please preview again."
@@ -577,10 +599,8 @@ def place_order(
 
     profile = USER_PROFILES[token]
 
-    # 4. Find restaurant
     restaurant = next(
-        (r for r in RESTAURANTS
-         if r["id"] == preview["restaurant_id"]),
+        (r for r in RESTAURANTS if r["id"] == preview["restaurant_id"]),
         None
     )
 
@@ -590,14 +610,12 @@ def place_order(
             detail="Restaurant is currently unavailable"
         )
 
-    # 5. Validate city
     if restaurant["city"].strip().casefold() != profile["city"].strip().casefold():
         raise HTTPException(
             status_code=400,
             detail="Restaurant does not match your selected city"
         )
 
-    # 6. Validate every dish again
     for item in preview["items"]:
 
         dish = next(
@@ -617,7 +635,6 @@ def place_order(
                 detail="Dish does not belong to the selected restaurant"
             )
 
-        # Diet validation
         if profile["diet"] == "veg" and dish["veg_type"] != "veg":
             raise HTTPException(
                 status_code=400,
@@ -636,7 +653,6 @@ def place_order(
                 detail=f"{dish['name']} is not suitable for an eggetarian profile"
             )
 
-        # Allergen validation
         blocked_allergens = {
             a.strip().casefold()
             for a in profile["allergens"]
@@ -653,14 +669,12 @@ def place_order(
                 detail=f"{dish['name']} contains restricted allergens"
             )
 
-        # Verify the stored price against the dataset
         if item["price"] != dish["price"]:
             raise HTTPException(
                 status_code=400,
                 detail="Dish price has changed. Please preview again."
             )
 
-    # 7. Recalculate total from verified dataset prices
     total = sum(
         next(d for d in DISHES if d["id"] == item["dish_id"])["price"]
         * item["quantity"]
@@ -679,22 +693,22 @@ def place_order(
             detail=f"Order exceeds your budget of Rs. {profile['budget']}"
         )
 
-    #7b. High-value orders need a second, explicit confirmation
-    if total>HIGH_VALUE_THRESHOLD and not preview.get("high_value_acknowledged"):
-        preview["high_value_acknowledged"]=True
+    # High-value orders require a second explicit confirmation.
+    if total > HIGH_VALUE_THRESHOLD and not preview.get("high_value_acknowledged"):
+        preview["high_value_acknowledged"] = True
+
         raise HTTPException(
             status_code=409,
             detail={
-                "code":"HIGH_VALUE_CONFIRMATION_REQUIRED",
-                "message":(
-                    f"This order totals Rs. {total}, above Rs. {HIGH_VALUE_THRESHOLD}."
-                    "Please confirm again to place it"
+                "code": "HIGH_VALUE_CONFIRMATION_REQUIRED",
+                "message": (
+                    f"This order totals Rs. {total}, above Rs. {HIGH_VALUE_THRESHOLD}. "
+                    "Please confirm again to place it."
                 ),
-                "total":total,
-            },
+                "total": total
+            }
         )
 
-    # 8. Create order
     order_id = str(uuid4())
 
     order = {
@@ -706,15 +720,13 @@ def place_order(
         "total": total,
         "status": "PLACED",
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "eta": preview["eta"],
+        "eta": preview["eta"]
     }
 
     ORDERS[order_id] = order
 
-    # 9. Consume confirmation
     del ORDER_PREVIEWS[request.confirmation_id]
 
-    # 10. Clear user's cart
     cart = get_user_cart(token)
     cart["items"].clear()
     cart["restaurant_id"] = None
@@ -730,12 +742,17 @@ def place_order(
         "created_at": order["created_at"]
     }
 
-      
+
+# --------------------------------------------------
+# 16. Track Order
+# --------------------------------------------------
+
 @app.get("/api/orders/{order_id}")
 def track_order(
     order_id: str,
     token: str = Depends(get_current_token)
 ):
+
     order = ORDERS.get(order_id)
 
     if order is None:
@@ -750,17 +767,14 @@ def track_order(
             detail="You cannot access another user's order"
         )
 
-    # Do not change cancelled orders
     if order["status"] != "CANCELLED":
 
-        # Calculate elapsed time since order placement
         created_at = datetime.fromisoformat(order["created_at"])
 
         elapsed_seconds = (
             datetime.now(timezone.utc) - created_at
         ).total_seconds()
 
-        # Determine the correct status based on elapsed time
         current_status = "PLACED"
 
         for seconds, status in ORDER_TIME_THRESHOLDS:
@@ -777,18 +791,26 @@ def track_order(
         "status": order["status"],
         "created_at": order["created_at"],
         "elapsed_seconds": round(
-            (datetime.now(timezone.utc) -
-             datetime.fromisoformat(order["created_at"])).total_seconds(),
+            (
+                datetime.now(timezone.utc)
+                - datetime.fromisoformat(order["created_at"])
+            ).total_seconds(),
             2
         ),
-        "estimated_delivery": order["eta"],
+        "estimated_delivery": order["eta"]
     }
+
+
+# --------------------------------------------------
+# 17. Cancel Order
+# --------------------------------------------------
 
 @app.post("/api/orders/{order_id}/cancel")
 def cancel_order(
     order_id: str,
     token: str = Depends(get_current_token)
 ):
+
     order = ORDERS.get(order_id)
 
     if order is None:
@@ -817,24 +839,52 @@ def cancel_order(
         "status": order["status"]
     }
 
-def city_centre(city:str):
-    """ Average restaurant location in a city, used when the user gives no coordinates."""
-    key=city.strip().casefold()
-    points=[
-        (r["lat"],r["lng"]) for r in RESTAURANTS
-        if r["city"].strip().casefold()==key
+
+# --------------------------------------------------
+# 18. Calculate City Centre
+# --------------------------------------------------
+
+def city_centre(city: str):
+    """Average restaurant location in a city."""
+
+    key = city.strip().casefold()
+
+    points = [
+        (r["lat"], r["lng"])
+        for r in RESTAURANTS
+        if r["city"].strip().casefold() == key
     ]
+
     if not points:
-        points=[(r["lat"],r["lng"]) for r in RESTAURANTS]
-    return(
-        sum(p[0] for p in points)/len(points),
-        sum(p[1] for p in points)/len(points),
+        points = [
+            (r["lat"], r["lng"])
+            for r in RESTAURANTS
+        ]
+
+    if not points:
+        raise HTTPException(
+            status_code=400,
+            detail="No restaurant location data is available"
+        )
+
+    return (
+        sum(p[0] for p in points) / len(points),
+        sum(p[1] for p in points) / len(points)
     )
+
+
+# --------------------------------------------------
+# 19. Create Evaluation Token
+# --------------------------------------------------
+
 @app.post("/api/eval/token")
 def create_eval_token(profile: ProfileRequest):
+
     token = secrets.token_urlsafe(32)
 
-    lat,lng=profile.user_lat,profile.user_lng
+    lat = profile.user_lat
+    lng = profile.user_lng
+
     if lat is None or lng is None:
         lat, lng = city_centre(profile.city)
 
@@ -844,10 +894,7 @@ def create_eval_token(profile: ProfileRequest):
         "city": profile.city,
         "budget": profile.budget,
         "user_lat": lat,
-        "user_lng": lng,
+        "user_lng": lng
     }
 
     return {"token": token}
-
-
-
