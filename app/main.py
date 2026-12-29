@@ -13,7 +13,7 @@ from typing import List, Literal, Optional
 import secrets
 from app.chat_router import router as chat_router
 from fastapi.staticfiles import StaticFiles
-
+from fastapi.responses import FileResponse
 
 security = HTTPBearer()
 
@@ -28,7 +28,10 @@ app = FastAPI(
    
 )
 
-
+@app.get("/", include_in_schema=False)
+async def home():
+    return FileResponse("static/index.html")
+    
 app.mount("/ui", StaticFiles(directory="static", html=True),name="ui")
 app.include_router(chat_router)
 
